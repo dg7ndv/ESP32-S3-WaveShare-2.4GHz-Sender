@@ -5,6 +5,36 @@ Haelt die Verbindung dauernd offen (jedes Oeffnen des USB-Ports startet das Boar
 stellt Frequenz, Betriebsart (Traeger, CW, SSB oben/unten, FM), Quelle (Testton, CQ-Sprache), Pegel, Hub, Limit ein und
 sendet ohne Freigabe (SENDEN startet sofort, Zeitlimit beachten). Befehlssatz: README.md. Lizenz: GPL-3.0 (DG7NDV).
 """
+import os
+import sys
+
+
+def module_pruefen():
+    """Fehlende Python-Module anzeigen (mit pip-Befehl) und erst nach Rueckfrage installieren (Linux und Windows)."""
+    import importlib.util, subprocess
+    pakete = {"serial": "pyserial", "PyQt5": "PyQt5"}
+    fehlt = [p for m, p in pakete.items() if importlib.util.find_spec(m) is None]
+    if not fehlt:
+        return
+    befehl = [sys.executable, "-m", "pip", "install", "--user"] + fehlt
+    text = "Es fehlen Python-Module: %s\n\nInstallieren mit:\n%s\n\nJetzt installieren?" % (", ".join(fehlt), " ".join(befehl))
+    print(text)
+    try:
+        import tkinter, tkinter.messagebox
+        w = tkinter.Tk(); w.withdraw()
+        ja = tkinter.messagebox.askyesno("ESP32 Sender - Module fehlen", text); w.destroy()
+    except Exception:
+        try: ja = input("[j/N] ").strip().lower() in ("j", "ja", "y")
+        except EOFError: ja = False
+    if not ja:
+        sys.exit("Abgebrochen, nichts installiert.")
+    if subprocess.call(befehl) != 0:
+        sys.exit("Installation fehlgeschlagen, bitte den Befehl oben von Hand ausfuehren.")
+    importlib.invalidate_caches()
+    os.execv(sys.executable, [sys.executable] + ['"%s"' % x if os.name == "nt" and " " in x else x for x in sys.argv])
+
+
+module_pruefen()
 import glob
 import json
 import re
@@ -28,9 +58,24 @@ AMP_MAX = 430
 BOARD_MAC = "44:BD:8D:F7:EE:CC"      # Waveshare ESP32-S3-Touch-LCD-7; andere Espressif-Boards (z. B. ESP32-C3 PC-TX) nie anfassen
 
 
+PORT_VORGABE = None      # per Aufruf: sender_gui.py --port COM5  (oder /dev/ttyACM0)
+
+
 def finde_port():
+    """Sucht das Waveshare-Board: 1. --port, 2. Seriennummer = MAC (Linux by-id, Windows COM), 3. einziges ESP32-S3-USB-Geraet (303A:1001)."""
+    if PORT_VORGABE:
+        return PORT_VORGABE
     for p in sorted(glob.glob("/dev/serial/by-id/*%s*" % BOARD_MAC)):
         return p
+    from serial.tools import list_ports
+    mac = BOARD_MAC.replace(":", "").upper()
+    kand = [p for p in list_ports.comports() if p.vid == 0x303A and p.pid == 0x1001]
+    for p in kand:
+        if mac in (p.serial_number or "").replace(":", "").upper():
+            return p.device
+    # andere Espressif-Boards (z. B. ESP32-C3) nie raten: nur nehmen, wenn genau ein Geraet da ist UND keine Seriennummer abweicht
+    if len(kand) == 1 and not (kand[0].serial_number or "").replace(":", "").strip():
+        return kand[0].device
     return None
 
 
@@ -442,6 +487,9 @@ class Win(QWidget):
 
 
 def main():
+    global PORT_VORGABE
+    if "--port" in sys.argv:
+        i = sys.argv.index("--port"); PORT_VORGABE = sys.argv[i + 1]; del sys.argv[i:i + 2]
     app = QApplication(sys.argv)
     app.setApplicationName(APP_ID); app.setDesktopFileName(APP_ID)
     app.setWindowIcon(QIcon(str(HERE / "esp32_sender_256.png")))

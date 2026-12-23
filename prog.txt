@@ -1,2 +1,5 @@
 ./main/main.c #Waveshare-S3 Sendertest unter ESP-IDF: Traeger/QPSK-Wechsel 2401 MHz mit dem Funkteil der IZ7PDX-Bake (rf_s3.c, GPL-3.0)
 ./main/rf_ws.c #Modulator (SSB/FM, Traeger, CW) fuer den IDF-Sender; ./main/main.c = Sender mit serieller Steuerung + Bake
+./gui/sender_gui_start_windows.bat #Windows-Start der Sender-GUI (Python-Pruefung)
+./windows/ESP32_Sender_GUI_Windows.zip #ZIP fuer Windows: GUI, Start-bat, Icons
+./docs/bilder/aufbau.png #Blockbild Aufbau fuer die README

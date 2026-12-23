@@ -1,0 +1,17 @@
+# Custom 16 MB partition table (3 Programme)
+# app0: QO-100-Monitor, app1: Spektrum 2,4 GHz, app2: Sender (je 4 MB; Firmware ca. 2 MB)
+# littlefs: ~3,9 MB (Wetterbilder + Startbild, belegt ca. 0,9 MB)
+# coredump: 64 KB (am Flash-Ende)
+#
+# Offsets: 0x10000 + 3 * 0x400000 = 0xC10000
+#          0xC10000 + 0x3E0000    = 0xFF0000
+#          0xFF0000 + 0x10000     = 0x1000000 (16 MB)
+#
+# Name,     Type, SubType,  Offset,   Size,    Flags
+nvs,        data, nvs,      0x9000,   0x5000,
+otadata,    data, ota,      0xe000,   0x2000,
+app0,       app,  ota_0,    0x10000,  0x400000,
+app1,       app,  ota_1,    0x410000, 0x400000,
+app2,       app,  ota_2,    0x810000, 0x400000,
+littlefs,   data, spiffs,   0xC10000, 0x3E0000,
+coredump,   data, coredump, 0xFF0000, 0x10000,
